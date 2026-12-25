@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f3ec">
+  <meta name="description" content="Fraction Slice — tactile wooden-style fraction discs and bars for slicing 1–12, dragging to compare, finding equivalents, packing mixed numbers, printing A4 cutouts, and gentle practice. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fraction Slice">
+  <meta property="og:description" content="Minimal tactile fraction discs and bars (1–12) with drag-to-stack comparison, equivalent checker, mixed-number box packing, A4 cutout PDF generator, and calm matching practice.">
+  <title>Fraction Slice</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./pdf.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="brandTitle" data-text="appTitle">Fraction Slice</strong>
+        <span id="version" class="version-line" dir="ltr"></span>
+      </div>
+      <div class="top-actions">
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share" title="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="Modes">
+      <div class="segmented" role="tablist">
+        <button id="tabPie" type="button" role="tab" aria-selected="true" class="seg-btn active" data-text="modePie">Discs</button>
+        <button id="tabBar" type="button" role="tab" aria-selected="false" class="seg-btn" data-text="modeBar">Bars</button>
+        <button id="tabPractice" type="button" role="tab" aria-selected="false" class="seg-btn" data-text="modePractice">Practice</button>
+      </div>
+      <button id="trayCountToggle" type="button" class="ghost-pill" data-text="singleTray">Single</button>
+    </nav>
+
+    <main id="workspace">
+      <section id="boardView" class="board-view" aria-label="Fraction workbench">
+        <div id="stage" class="stage">
+          <article id="trayACard" class="tray-card tray-a" data-tray="a">
+            <div class="tray-head">
+              <span class="tray-label">
+                <span class="dot dot-a" aria-hidden="true"></span>
+                <span data-text="trayA">Tray A</span>
+              </span>
+              <div class="readout-group">
+                <div id="readoutA" class="frac-readout" dir="ltr"></div>
+                <span id="decimalA" class="decimal-hint" dir="ltr"></span>
+              </div>
+            </div>
+
+            <div id="canvasA" class="tray-canvas" aria-live="polite"></div>
+
+            <div class="tray-controls">
+              <div class="ctrl-block">
+                <span class="ctrl-label" data-text="slicesLabel">Parts</span>
+                <div class="stepper">
+                  <button id="denDownA" type="button" class="step-btn" aria-label="Fewer parts">−</button>
+                  <output id="denValA" class="step-val" dir="ltr">2</output>
+                  <button id="denUpA" type="button" class="step-btn" aria-label="More parts">+</button>
+                </div>
+              </div>
+              <div class="chips" id="chipsA" role="group" aria-label="Parts A"></div>
+              <div class="piece-actions">
+                <button id="numDownA" type="button" class="piece-btn" aria-label="Remove 1 piece">−</button>
+                <button id="numUpA" type="button" class="piece-btn piece-add-a" aria-label="Add 1 piece">+</button>
+              </div>
+            </div>
+            <p id="packNoteA" class="pack-note" hidden></p>
+          </article>
+
+          <article id="trayBCard" class="tray-card tray-b" data-tray="b">
+            <div id="dragHandleB" class="tray-head drag-head">
+              <span class="tray-label">
+                <span class="dot dot-b" aria-hidden="true"></span>
+                <span data-text="trayB">Tray B</span>
+                <span class="drag-cue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/></svg>
+                </span>
+              </span>
+              <div class="readout-group">
+                <div id="readoutB" class="frac-readout" dir="ltr"></div>
+                <span id="decimalB" class="decimal-hint" dir="ltr"></span>
+              </div>
+            </div>
+
+            <div id="canvasB" class="tray-canvas draggable-canvas" aria-live="polite"></div>
+
+            <div class="tray-controls">
+              <div class="ctrl-block">
+                <span class="ctrl-label" data-text="slicesLabel">Parts</span>
+                <div class="stepper">
+                  <button id="denDownB" type="button" class="step-btn" aria-label="Fewer parts">−</button>
+                  <output id="denValB" class="step-val" dir="ltr">4</output>
+                  <button id="denUpB" type="button" class="step-btn" aria-label="More parts">+</button>
+                </div>
+              </div>
+              <div class="chips" id="chipsB" role="group" aria-label="Parts B"></div>
+              <div class="piece-actions">
+                <button id="numDownB" type="button" class="piece-btn" aria-label="Remove 1 piece">−</button>
+                <button id="numUpB" type="button" class="piece-btn piece-add-b" aria-label="Add 1 piece">+</button>
+              </div>
+            </div>
+            <p id="packNoteB" class="pack-note" hidden></p>
+          </article>
+
+          <div id="dragGhost" class="drag-ghost" hidden aria-hidden="true"></div>
+        </div>
+
+        <div id="compareBanner" class="compare-banner" aria-live="polite">
+          <span id="compareExpr" class="compare-expr" dir="ltr"></span>
+          <span id="compareVerdict" class="compare-verdict"></span>
+          <span id="dragHintText" class="drag-hint-inline" data-text="dragHint">Drag B onto A to stack</span>
+        </div>
+
+        <div class="action-dock">
+          <button id="overlayBtn" type="button" class="act-btn act-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="3"/><rect x="8" y="8" width="12" height="12" rx="3"/></svg>
+            <span id="overlayBtnLabel" data-text="overlayCompare">Stack to compare</span>
+          </button>
+          <button id="equivBtn" type="button" class="act-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="9" x2="19" y2="9"/><line x1="5" y1="15" x2="19" y2="15"/></svg>
+            <span data-text="findEquiv">Equivalents</span>
+          </button>
+          <button id="packBtn" type="button" class="act-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><line x1="12" y1="13" x2="12" y2="21"/></svg>
+            <span id="packBtnLabel" data-text="packMixed">Pack mixed</span>
+          </button>
+          <button id="pdfOpenBtn" type="button" class="act-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>
+            <span data-text="printPdf">A4 Cutout PDF</span>
+          </button>
+        </div>
+
+        <section id="equivPanel" class="sub-panel" hidden aria-label="Equivalents">
+          <div class="sub-panel-head">
+            <h2 data-text="equivTitle">Equivalent Fractions &amp; Common Denominator</h2>
+            <button id="equivCloseBtn" type="button" class="icon-btn" aria-label="Close">×</button>
+          </div>
+          <p id="equivSummary" class="sub-note"></p>
+          <div id="equivCommonVisual" class="common-visual"></div>
+          <h3 class="sub-subtitle" data-text="equivListTitle">Equivalent to Tray A (1–12)</h3>
+          <p class="sub-note muted" data-text="equivRowHint">Tap any tile to load it into Tray B and verify.</p>
+          <div id="equivList" class="equiv-grid"></div>
+        </section>
+      </section>
+
+      <section id="practiceView" class="practice-view" hidden aria-label="Practice">
+        <div class="practice-head">
+          <div>
+            <h2 data-text="practiceTitle">Gentle Equivalent Matching</h2>
+            <p class="sub-note muted" data-text="practiceHint">No timer, no penalties. Tap a tile equal to the target.</p>
+          </div>
+          <div class="practice-meta">
+            <span id="practiceScore" class="score-pill" dir="ltr"></span>
+            <div class="level-pills" role="group" aria-label="Level">
+              <button id="lv1Btn" type="button" class="mini-pill active" data-text="practiceLv1">1–6</button>
+              <button id="lv2Btn" type="button" class="mini-pill" data-text="practiceLv2">1–12</button>
+              <button id="lv3Btn" type="button" class="mini-pill" data-text="practiceLv3">Mixed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="practice-target-card">
+          <span class="sub-note" data-text="practiceTarget">Find the same size as</span>
+          <div class="practice-target-body">
+            <div id="practiceTargetVisual" class="practice-svg"></div>
+            <div id="practiceTargetLabel" class="practice-label" dir="ltr"></div>
+          </div>
+        </div>
+
+        <div id="practiceChoices" class="practice-grid"></div>
+
+        <div id="practiceFeedback" class="practice-feedback" aria-live="polite">
+          <div id="practiceFeedbackVisual" class="practice-compare-strip"></div>
+          <p id="practiceFeedbackText" class="feedback-text"></p>
+        </div>
+
+        <div class="practice-footer">
+          <button id="practiceNextBtn" type="button" class="act-btn act-primary" data-text="practiceNext">Next card</button>
+          <button id="practiceResetBtn" type="button" class="ghost-pill" data-text="practiceReset">Reset count</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+      <span id="toastText"></span>
+      <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+    </div>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText">Something went wrong.</span>
+      <button id="errorReloadBtn" type="button" class="ghost-pill">Reload</button>
+    </div>
+  </div>
+
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+
+  <dialog id="pdfDialog" aria-labelledby="pdfDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="pdfDialogTitle" data-text="pdfTitle">A4 Printable Cutout Kit</h2>
+      <button id="pdfClose" type="button" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="sub-note muted" data-text="pdfDesc">Generates crisp vector A4 sheets offline — no server, no fonts needed.</p>
+    <div class="pdf-field">
+      <span class="field-label" data-text="pdfShape">Shape</span>
+      <div class="segmented wide">
+        <button id="pdfShapeBothBtn" type="button" class="seg-btn active" data-text="pdfShapeBoth">Discs + Bars</button>
+        <button id="pdfShapePieBtn" type="button" class="seg-btn" data-text="pdfShapePie">Discs only</button>
+        <button id="pdfShapeBarBtn" type="button" class="seg-btn" data-text="pdfShapeBar">Bars only</button>
+      </div>
+    </div>
+    <div class="pdf-field">
+      <span class="field-label" data-text="pdfColor">Ink style</span>
+      <div class="segmented wide">
+        <button id="pdfColorInkBtn" type="button" class="seg-btn active" data-text="pdfColorInk">Soft color</button>
+        <button id="pdfColorBwBtn" type="button" class="seg-btn" data-text="pdfColorBw">Line art (ink saver)</button>
+      </div>
+    </div>
+    <div class="pdf-field">
+      <span class="field-label" data-text="pdfDenoms">Include parts</span>
+      <div id="pdfDenomGrid" class="denom-check-grid"></div>
+    </div>
+    <div class="pdf-actions">
+      <button id="pdfDownloadBtn" type="button" class="act-btn act-primary" data-text="pdfDownload">Download A4 PDF</button>
+      <button id="pdfPrintBtn" type="button" class="act-btn" data-text="pdfPrint">Print preview</button>
+    </div>
+    <p id="pdfStatus" class="sub-note" role="status"></p>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <section class="pref-box">
+      <h3 data-text="prefTitle">Preferences</h3>
+      <label class="toggle-row">
+        <span data-text="prefSound">Wooden magnet sound</span>
+        <input id="soundToggle" type="checkbox" checked>
+      </label>
+      <p class="sub-note muted" data-text="prefSoundNote">Uses Web Audio only when you tap. Suspends automatically in the background.</p>
+      <label class="toggle-row">
+        <span data-text="prefDecimal">Show decimal hint</span>
+        <input id="decimalToggle" type="checkbox" checked>
+      </label>
+      <button id="resetTraysBtn" type="button" class="act-btn" data-text="resetTrays">Reset trays</button>
+    </section>
+
+    <section class="guide-section">
+      <h3 data-text="guideCutTitle">Slice &amp; snap</h3>
+      <p data-rich="guideCut"></p>
+      <h3 data-text="guideOverlayTitle">Drag to stack</h3>
+      <p data-rich="guideOverlay"></p>
+      <h3 data-text="guideEquivTitle">Equivalents &amp; packing</h3>
+      <p data-rich="guideEquiv"></p>
+      <h3 data-text="guidePdfTitle">A4 cutout PDF &amp; practice</h3>
+      <p data-rich="guidePdf"></p>
+      <h3 data-text="guideShareTitle">Share &amp; links</h3>
+      <p data-rich="guideShare"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="frac-slice.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=frac-slice&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
