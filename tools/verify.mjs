@@ -42,7 +42,8 @@ test('one portable file with same version and full license', () => {
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
     .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="moreApps">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=frac-slice&amp;v=v001&amp;lang=en"/);
+  const release = read('version.js').trim().match(/^const RELEASE = '(v\d+)';$/)[1];
+  assert.match(html, new RegExp(`id="feedback" href="https://peterkuo\\.github\\.io/webApps/feedback/\\?app=frac-slice&amp;v=${release}&amp;lang=en"`));
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download=/);

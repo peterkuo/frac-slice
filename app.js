@@ -150,6 +150,10 @@
         if (params.get('ov') === '1') s.overlay = true;
         if (params.get('cmp') === '0') s.dual = false;
         if (params.get('cmp') === '1') s.dual = true;
+        if (params.get('pa') === '1') s.packedA = true;
+        else if (params.get('pa') === '0') s.packedA = false;
+        if (params.get('pb') === '1') s.packedB = true;
+        else if (params.get('pb') === '0') s.packedB = false;
       }
     } catch {}
 
@@ -157,6 +161,7 @@
   }
 
   let state = hydrateState();
+  let lastBoardMode = state.mode === 'bar' ? 'bar' : 'pie';
   let undoSnapshot = null;
   let toastTimer = null;
 
@@ -194,15 +199,11 @@
     readoutB: el('readoutB'),
     decimalA: el('decimalA'),
     decimalB: el('decimalB'),
-    denDownA: el('denDownA'),
-    denUpA: el('denUpA'),
     denValA: el('denValA'),
     chipsA: el('chipsA'),
     numDownA: el('numDownA'),
     numUpA: el('numUpA'),
     packNoteA: el('packNoteA'),
-    denDownB: el('denDownB'),
-    denUpB: el('denUpB'),
     denValB: el('denValB'),
     chipsB: el('chipsB'),
     numDownB: el('numDownB'),
@@ -272,6 +273,8 @@
       p.set('b', `${state.b.num}/${state.b.den}`);
       if (state.overlay) p.set('ov', '1');
       if (!state.dual) p.set('cmp', '0');
+      if (state.packedA) p.set('pa', '1');
+      if (state.packedB) p.set('pb', '1');
       const nextHash = '#' + p.toString();
       if (location.hash !== nextHash) {
         history.replaceState(history.state, '', location.pathname + location.search + nextHash);
@@ -316,14 +319,28 @@
     }
   }
 
+  function hideToast() {
+    clearTimeout(toastTimer);
+    try {
+      if (typeof refs.toast.hidePopover === 'function' && refs.toast.matches(':popover-open')) {
+        refs.toast.hidePopover();
+      }
+    } catch {}
+    refs.toast.hidden = true;
+  }
+
   function showToast(msg, withUndo = false) {
     clearTimeout(toastTimer);
     refs.toastText.textContent = msg;
     refs.toastUndoBtn.hidden = !withUndo;
     refs.toast.hidden = false;
-    toastTimer = setTimeout(() => {
-      refs.toast.hidden = true;
-    }, withUndo ? 4200 : 1850);
+    try {
+      if (typeof refs.toast.showPopover === 'function') {
+        if (refs.toast.matches(':popover-open')) refs.toast.hidePopover();
+        refs.toast.showPopover();
+      }
+    } catch {}
+    toastTimer = setTimeout(hideToast, withUndo ? 4200 : 1850);
   }
 
   function createSvgEl(tag, attrs = {}) {
@@ -382,6 +399,7 @@
     const {
       color = '#c86d51',
       stroke = '#974830',
+      labelColor = '#fffdf8',
       overlayFrac = null,
       commonDen = null,
       interactive = false,
@@ -464,7 +482,7 @@
           x: pt.x.toFixed(1),
           y: (pt.y + 4).toFixed(1),
           'text-anchor': 'middle',
-          fill: '#fffdf8',
+          fill: labelColor,
           'font-size': den === 1 ? '22' : den <= 4 ? '14' : den <= 8 ? '11.5' : '9.5',
           'font-weight': '700',
           'pointer-events': 'none'
@@ -554,6 +572,7 @@
     const {
       color = '#c86d51',
       stroke = '#974830',
+      labelColor = '#fffdf8',
       overlayFrac = null,
       commonDen = null,
       interactive = false,
@@ -622,7 +641,7 @@
           x: (x + segW / 2).toFixed(1),
           y: (pad + innerH / 2 + 4).toFixed(1),
           'text-anchor': 'middle',
-          fill: '#fffdf8',
+          fill: labelColor,
           'font-size': den <= 6 ? '13' : den <= 9 ? '11' : '9.5',
           'font-weight': '700',
           'pointer-events': 'none'
@@ -814,31 +833,34 @@
       refs.equivSummary.textContent = `${a.num}/${a.den} = ${baseN}/${baseD}`;
     }
 
-    // Common denominator visual bars
+    // Common denominator visual bars (render full multi-unit rows without truncating improper fractions)
     refs.equivCommonVisual.replaceChildren();
     if (a.num > 0 || (state.dual && b.num > 0)) {
       const cd = state.dual ? lcm(a.den, b.den) : a.den;
       const units = Math.max(1, Math.ceil(a.num / a.den), state.dual ? Math.ceil(b.num / b.den) : 1);
-      const rowA = document.createElement('div');
-      rowA.className = 'common-row';
-      const lblA = document.createElement('span');
-      lblA.className = 'common-row-label';
-      lblA.textContent = `${a.num * (cd / a.den)}/${cd}`;
-      rowA.append(lblA, createBarUnitSvg(a.den, Math.min(a.den, a.num), {
-        color: '#c86d51', stroke: '#974830', commonDen: cd, height: 34
-      }));
-      refs.equivCommonVisual.append(rowA);
 
+      const buildCommonRow = (frac, color, stroke) => {
+        const row = document.createElement('div');
+        row.className = 'common-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'common-row-label';
+        lbl.textContent = `${frac.num * (cd / frac.den)}/${cd}`;
+        const bars = document.createElement('div');
+        bars.className = 'common-bars';
+        bars.style.gridTemplateColumns = `repeat(${units}, minmax(0, 1fr))`;
+        for (let u = 0; u < units; u++) {
+          const filled = clamp(frac.num - u * frac.den, 0, frac.den);
+          bars.append(createBarUnitSvg(frac.den, filled, {
+            color, stroke, commonDen: cd, height: 34
+          }));
+        }
+        row.append(lbl, bars);
+        return row;
+      };
+
+      refs.equivCommonVisual.append(buildCommonRow(a, '#c86d51', '#974830'));
       if (state.dual) {
-        const rowB = document.createElement('div');
-        rowB.className = 'common-row';
-        const lblB = document.createElement('span');
-        lblB.className = 'common-row-label';
-        lblB.textContent = `${b.num * (cd / b.den)}/${cd}`;
-        rowB.append(lblB, createBarUnitSvg(b.den, Math.min(b.den, b.num), {
-          color: '#4b7d72', stroke: '#2f574e', commonDen: cd, height: 34
-        }));
-        refs.equivCommonVisual.append(rowB);
+        refs.equivCommonVisual.append(buildCommonRow(b, '#4b7d72', '#2f574e'));
       }
       if (units > 1) {
         const cap = document.createElement('p');
@@ -868,6 +890,10 @@
           FracAudio.playMatch();
           saveState();
           renderBoard();
+          const rectA = refs.trayACard.getBoundingClientRect();
+          if (rectA.top < 0 || rectA.top > window.innerHeight * 0.55) {
+            refs.trayACard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         });
         refs.equivList.append(card);
       }
@@ -1039,7 +1065,7 @@
           ]
         : [
             { n: 3, d: 2 }, { n: 5, d: 4 }, { n: 4, d: 3 },
-            { n: 7, d: 4 }, { n: 6, d: 4 }, { n: 5, d: 3 }
+            { n: 7, d: 4 }, { n: 5, d: 2 }, { n: 5, d: 3 }
           ];
 
     const seed = pool[randomInt(0, pool.length - 1)];
@@ -1084,10 +1110,43 @@
       [choices[i], choices[j]] = [choices[j], choices[i]];
     }
 
-    practiceQ = { target, choices, isMixed: lv === 3 };
+    practiceQ = { target, choices, isMixed: lv === 3, model: lastBoardMode };
     practicePickedIdx = -1;
     practiceMatched = false;
     renderPractice();
+  }
+
+  function createMultiUnitBarRow(num, den, maxU, opts) {
+    const row = document.createElement('div');
+    row.className = 'practice-bar-row';
+    row.style.gridTemplateColumns = `repeat(${maxU}, minmax(0, 1fr))`;
+    for (let u = 0; u < maxU; u++) {
+      const filled = clamp(num - u * den, 0, den);
+      row.append(createBarUnitSvg(den, filled, opts));
+    }
+    return row;
+  }
+
+  function appendPracticeVisual(container, frac, model, opts) {
+    const units = Math.max(1, Math.ceil(frac.n / frac.d));
+    const isPie = model !== 'bar';
+    container.classList.toggle('multi-pie', isPie && units > 1);
+    for (let u = 0; u < units; u++) {
+      const filled = clamp(frac.n - u * frac.d, 0, frac.d);
+      if (isPie) {
+        container.append(createPieUnitSvg(frac.d, filled, {
+          color: opts.color,
+          stroke: opts.stroke,
+          showLabel: false
+        }));
+      } else {
+        container.append(createBarUnitSvg(frac.d, filled, {
+          color: opts.color,
+          stroke: opts.stroke,
+          height: opts.barHeight
+        }));
+      }
+    }
   }
 
   function renderPractice() {
@@ -1097,25 +1156,19 @@
     refs.lv3Btn.classList.toggle('active', state.practiceLevel === 3);
     refs.practiceScore.textContent = t('practiceCount', { n: state.practiceSolved });
 
-    const { target, choices, isMixed } = practiceQ;
+    const { target, choices, isMixed, model } = practiceQ;
     refs.practiceTargetVisual.replaceChildren();
     refs.practiceTargetLabel.replaceChildren();
 
-    const units = Math.max(1, Math.ceil(target.n / target.d));
-    if (units > 1) {
-      for (let u = 0; u < units; u++) {
-        const filled = clamp(target.n - u * target.d, 0, target.d);
-        refs.practiceTargetVisual.append(createBarUnitSvg(target.d, filled, {
-          color: '#c86d51', stroke: '#974830', height: 34
-        }));
-      }
+    appendPracticeVisual(refs.practiceTargetVisual, target, model, {
+      color: '#c86d51', stroke: '#974830', barHeight: 34
+    });
+
+    if (target.n > target.d && isMixed) {
       const lbl = document.createElement('span');
-      lbl.textContent = isMixed ? mixedText(target.n, target.d) : fracText(target.n, target.d);
+      lbl.textContent = mixedText(target.n, target.d);
       refs.practiceTargetLabel.append(lbl);
     } else {
-      refs.practiceTargetVisual.append(createPieUnitSvg(target.d, target.n, {
-        color: '#c86d51', stroke: '#974830', showLabel: false
-      }));
       refs.practiceTargetLabel.append(buildVFrac(target.n, target.d, 'lg'));
     }
 
@@ -1133,19 +1186,9 @@
 
       const svgBox = document.createElement('div');
       svgBox.className = 'choice-svg';
-      const cUnits = Math.max(1, Math.ceil(choice.n / choice.d));
-      if (cUnits > 1) {
-        for (let u = 0; u < cUnits; u++) {
-          const filled = clamp(choice.n - u * choice.d, 0, choice.d);
-          svgBox.append(createBarUnitSvg(choice.d, filled, {
-            color: '#4b7d72', stroke: '#2f574e', height: 28
-          }));
-        }
-      } else {
-        svgBox.append(createPieUnitSvg(choice.d, choice.n, {
-          color: '#4b7d72', stroke: '#2f574e', showLabel: false
-        }));
-      }
+      appendPracticeVisual(svgBox, choice, model, {
+        color: '#4b7d72', stroke: '#2f574e', barHeight: 28
+      });
       btn.append(svgBox, buildVFrac(choice.n, choice.d, 'sm'));
       btn.addEventListener('click', () => {
         practicePickedIdx = idx;
@@ -1168,12 +1211,12 @@
             b: fracText(choice.n, choice.d)
           });
         }
-        // Show calm side-by-side comparison bars
+        // Show calm side-by-side comparison bars with true unit denominators
         refs.practiceFeedbackVisual.replaceChildren();
         const maxU = Math.max(Math.ceil(target.n / target.d), Math.ceil(choice.n / choice.d), 1);
         refs.practiceFeedbackVisual.append(
-          createBarUnitSvg(target.d * maxU, target.n, { color: '#c86d51', stroke: '#974830', height: 24 }),
-          createBarUnitSvg(choice.d * maxU, choice.n, { color: '#4b7d72', stroke: '#2f574e', height: 24 })
+          createMultiUnitBarRow(target.n, target.d, maxU, { color: '#c86d51', stroke: '#974830', height: 28 }),
+          createMultiUnitBarRow(choice.n, choice.d, maxU, { color: '#4b7d72', stroke: '#2f574e', height: 28 })
         );
         renderPractice();
       });
@@ -1258,7 +1301,8 @@
         const svg = createPieUnitSvg(d, d, {
           color: isColor ? '#f0d8cf' : '#ffffff',
           stroke: isColor ? '#974830' : '#222222',
-          showLabel: false
+          labelColor: '#2c2a25',
+          showLabel: true
         });
         svg.style.width = '180px';
         const cap = document.createElement('div');
@@ -1278,13 +1322,13 @@
       grid.className = 'print-grid-bar';
       for (const d of state.pdfDenoms) {
         const item = document.createElement('div');
-        item.className = 'print-item';
-        item.style.textAlign = 'left';
+        item.className = 'print-item print-bar-item';
         const cap = document.createElement('div');
         cap.textContent = d === 1 ? '1/1' : `1/${d}`;
         const svg = createBarUnitSvg(d, d, {
           color: isColor ? '#d9e8e4' : '#ffffff',
           stroke: isColor ? '#2f574e' : '#222222',
+          labelColor: '#2c2a25',
           height: 46
         });
         item.append(cap, svg);
@@ -1359,10 +1403,6 @@
     refs.shareBtn.setAttribute('aria-label', messages[valid].share);
     refs.shareBtn.setAttribute('title', messages[valid].share);
     refs.help.setAttribute('aria-label', messages[valid].help);
-    refs.denDownA.setAttribute('aria-label', messages[valid].minusSlice);
-    refs.denUpA.setAttribute('aria-label', messages[valid].plusSlice);
-    refs.denDownB.setAttribute('aria-label', messages[valid].minusSlice);
-    refs.denUpB.setAttribute('aria-label', messages[valid].plusSlice);
     refs.numDownA.setAttribute('aria-label', messages[valid].minusPiece);
     refs.numUpA.setAttribute('aria-label', messages[valid].plusPiece);
     refs.numDownB.setAttribute('aria-label', messages[valid].minusPiece);
@@ -1379,7 +1419,8 @@
     const base = /^https?:$/.test(location.protocol)
       ? location.origin + location.pathname
       : 'https://peterkuo.github.io/frac-slice/';
-    const url = `${base}?lang=${encodeURIComponent(currentLang())}${location.hash}`;
+    const langQuery = state.lang ? `?lang=${encodeURIComponent(state.lang)}` : '';
+    const url = `${base}${langQuery}${location.hash}`;
     const title = t('appTitle');
     try {
       if (navigator.share) {
@@ -1420,8 +1461,8 @@
       refs.helpDialog.showModal();
     });
 
-    refs.tabPie.addEventListener('click', () => { state.mode = 'pie'; saveState(); renderMode(); });
-    refs.tabBar.addEventListener('click', () => { state.mode = 'bar'; saveState(); renderMode(); });
+    refs.tabPie.addEventListener('click', () => { state.mode = 'pie'; lastBoardMode = 'pie'; saveState(); renderMode(); });
+    refs.tabBar.addEventListener('click', () => { state.mode = 'bar'; lastBoardMode = 'bar'; saveState(); renderMode(); });
     refs.tabPractice.addEventListener('click', () => { state.mode = 'practice'; saveState(); renderMode(); });
 
     refs.trayCountToggle.addEventListener('click', () => {
@@ -1431,11 +1472,6 @@
       saveState();
       renderBoard();
     });
-
-    refs.denDownA.addEventListener('click', () => setTrayDen('a', state.a.den - 1));
-    refs.denUpA.addEventListener('click', () => setTrayDen('a', state.a.den + 1));
-    refs.denDownB.addEventListener('click', () => setTrayDen('b', state.b.den - 1));
-    refs.denUpB.addEventListener('click', () => setTrayDen('b', state.b.den + 1));
 
     refs.numDownA.addEventListener('click', () => setTrayNum('a', state.a.num - 1));
     refs.numUpA.addEventListener('click', () => setTrayNum('a', state.a.num + 1));
@@ -1462,12 +1498,8 @@
 
     refs.packBtn.addEventListener('click', togglePack);
 
-    // Drag overlay handlers
+    // Drag overlay handle only (keeps Tray B canvas free for smooth mobile scrolling)
     refs.dragHandleB.addEventListener('pointerdown', startDrag);
-    refs.canvasB.addEventListener('pointerdown', e => {
-      if (e.target && e.target.classList && e.target.classList.contains('slice-btn')) return;
-      startDrag(e);
-    });
 
     // PDF modal
     refs.pdfOpenBtn.addEventListener('click', () => {
@@ -1490,9 +1522,12 @@
     refs.lv3Btn.addEventListener('click', () => { state.practiceLevel = 3; saveState(); generateQuestion(); });
     refs.practiceNextBtn.addEventListener('click', generateQuestion);
     refs.practiceResetBtn.addEventListener('click', () => {
+      if (state.practiceSolved === 0) return;
+      undoSnapshot = { type: 'practice', practiceSolved: state.practiceSolved };
       state.practiceSolved = 0;
       saveState();
       renderPractice();
+      showToast(t('practiceCount', { n: 0 }), true);
     });
 
     // Preferences in Help
@@ -1509,6 +1544,7 @@
     });
     refs.resetTraysBtn.addEventListener('click', () => {
       undoSnapshot = {
+        type: 'trays',
         a: { ...state.a },
         b: { ...state.b },
         dual: state.dual,
@@ -1530,6 +1566,14 @@
 
     refs.toastUndoBtn.addEventListener('click', () => {
       if (!undoSnapshot) return;
+      if (undoSnapshot.type === 'practice') {
+        state.practiceSolved = undoSnapshot.practiceSolved;
+        undoSnapshot = null;
+        hideToast();
+        saveState();
+        renderPractice();
+        return;
+      }
       state.a = undoSnapshot.a;
       state.b = undoSnapshot.b;
       state.dual = undoSnapshot.dual;
@@ -1537,7 +1581,7 @@
       state.packedA = undoSnapshot.packedA;
       state.packedB = undoSnapshot.packedB;
       undoSnapshot = null;
-      refs.toast.hidden = true;
+      hideToast();
       saveState();
       renderBoard();
     });

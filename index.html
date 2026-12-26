@@ -40,7 +40,6 @@
             <line x1="12" y1="2" x2="12" y2="15"/>
           </svg>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -72,13 +71,9 @@
             <div id="canvasA" class="tray-canvas" aria-live="polite"></div>
 
             <div class="tray-controls">
-              <div class="ctrl-block">
+              <div class="chips-head">
                 <span class="ctrl-label" data-text="slicesLabel">Parts</span>
-                <div class="stepper">
-                  <button id="denDownA" type="button" class="step-btn" aria-label="Fewer parts">−</button>
-                  <output id="denValA" class="step-val" dir="ltr">2</output>
-                  <button id="denUpA" type="button" class="step-btn" aria-label="More parts">+</button>
-                </div>
+                <output id="denValA" class="den-badge" dir="ltr">2</output>
               </div>
               <div class="chips" id="chipsA" role="group" aria-label="Parts A"></div>
               <div class="piece-actions">
@@ -104,16 +99,12 @@
               </div>
             </div>
 
-            <div id="canvasB" class="tray-canvas draggable-canvas" aria-live="polite"></div>
+            <div id="canvasB" class="tray-canvas" aria-live="polite"></div>
 
             <div class="tray-controls">
-              <div class="ctrl-block">
+              <div class="chips-head">
                 <span class="ctrl-label" data-text="slicesLabel">Parts</span>
-                <div class="stepper">
-                  <button id="denDownB" type="button" class="step-btn" aria-label="Fewer parts">−</button>
-                  <output id="denValB" class="step-val" dir="ltr">4</output>
-                  <button id="denUpB" type="button" class="step-btn" aria-label="More parts">+</button>
-                </div>
+                <output id="denValB" class="den-badge" dir="ltr">4</output>
               </div>
               <div class="chips" id="chipsB" role="group" aria-label="Parts B"></div>
               <div class="piece-actions">
@@ -203,7 +194,7 @@
       </section>
     </main>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
       <span id="toastText"></span>
       <button id="toastUndoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
     </div>
@@ -256,6 +247,10 @@
 
     <section class="pref-box">
       <h3 data-text="prefTitle">Preferences</h3>
+      <label class="toggle-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
       <label class="toggle-row">
         <span data-text="prefSound">Wooden magnet sound</span>
         <input id="soundToggle" type="checkbox" checked>
@@ -307,7 +302,7 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=frac-slice&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=frac-slice&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
