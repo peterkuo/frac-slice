@@ -76,3 +76,7 @@ node tools/publish-app.mjs frac-slice --publish --queue
 
 ## 已知限制與下一步
 - Beta 轉正式版前：依 `webapp-kit/docs/PERSONA-QA.md` 執行 5 角色黑盒假人驗貨、依真人與小學生試用回饋微調磁吸手感與字級、視需要擴充 18 語系母語潤飾，再移除 `Beta` 標記升版發布。
+
+## Wave 3 CSS 回補（v003，2026-12-27）
+- 補齊全域 `[hidden] { display: none !important; }`（R105），升版 `v002 -> v003`、同步 `index.html` `#feedback` 連結版號並重建 `offline.html`。
+- 驗證：`node --test tools/verify.mjs`、`stability-lint` 0 error、`stability-smoke` 8/8 PASS。
