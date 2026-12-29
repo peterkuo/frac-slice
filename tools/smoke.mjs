@@ -2,7 +2,6 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { isAllowedPreviewFile } from './preview.mjs';
 
 const types = {
@@ -73,10 +72,18 @@ async function runBrowserSmoke() {
       await page.close();
     }
     const offlinePath = new URL('../offline.html', import.meta.url);
-    if (existsSync(offlinePath)) {
+    if (!existsSync(offlinePath)) failures.push('[offline] missing offline.html');
+    else {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       page.on('pageerror', err => failures.push(`[offline] pageerror: ${err.message}`));
-      await page.goto(pathToFileURL(offlinePath).href, { waitUntil: 'load' });
+      await page.goto(offlinePath.href, { waitUntil: 'load' });
+      // The fraction editor stores its shareable state in the fragment.
+      const documentUrl = new URL(page.url());
+      documentUrl.hash = '';
+      if (documentUrl.href !== offlinePath.href) failures.push('[offline] unexpected document URL');
+      await page.click('#help');
+      await page.waitForSelector('#helpDialog[open]');
+      await page.click('#close');
       await page.close();
     }
   } finally {
@@ -87,7 +94,7 @@ async function runBrowserSmoke() {
     console.error(`FAIL smoke:\n` + failures.join('\n'));
     process.exit(1);
   }
-  console.log('PASS smoke: desktop+mobile+offline ok');
+  console.log('PASS smoke: desktop+mobile+offline ok, file://offline=true');
 }
 
 const urlFlag = process.argv.indexOf('--url');
